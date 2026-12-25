@@ -216,6 +216,15 @@ namespace AuditFlow
                 || type == typeof(DateTimeOffset)
                 || type == typeof(TimeSpan)
                 || type == typeof(Guid)
+#if NET6_0_OR_GREATER
+                || type == typeof(DateOnly)
+                || type == typeof(TimeOnly)
+                || type == typeof(Half)
+#endif
+#if NET7_0_OR_GREATER
+                || type == typeof(Int128)
+                || type == typeof(UInt128)
+#endif
                 || type == typeof(byte[]);
         }
 
@@ -341,6 +350,11 @@ namespace AuditFlow
                 case byte[] bytes: return "[" + bytes.Length.ToString(CultureInfo.InvariantCulture) + " bytes]";
                 case float f: return f.ToString("R", CultureInfo.InvariantCulture);
                 case double d: return d.ToString("R", CultureInfo.InvariantCulture);
+#if NET6_0_OR_GREATER
+                case DateOnly date: return date.ToString("O", CultureInfo.InvariantCulture);
+                case TimeOnly time: return time.ToString("O", CultureInfo.InvariantCulture);
+                case Half half: return half.ToString(CultureInfo.InvariantCulture);
+#endif
                 case Enum e: return e.ToString();
                 case IFormattable formattable: return formattable.ToString(null, CultureInfo.InvariantCulture);
                 default: return value.ToString();

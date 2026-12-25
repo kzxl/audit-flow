@@ -55,8 +55,53 @@ namespace AuditFlow
             set => _pageSize = value < 1 ? 1 : (value > MaxPageSize ? MaxPageSize : value);
         }
 
+        /// <summary>
+        /// Keyset cursor: <see cref="AuditEntry.TimestampUtc"/> of the last entry of the previous page. Must be set
+        /// together with <see cref="AfterId"/>. When both are set, the query returns entries strictly older than the
+        /// cursor (ordered by <c>TimestampUtc DESC, Id DESC</c>), ignores <see cref="Page"/>, and does not compute
+        /// a total count.
+        /// </summary>
+        public DateTime? AfterTimestampUtc { get; set; }
+
+        /// <summary>
+        /// Keyset cursor: <see cref="AuditEntry.Id"/> of the last entry of the previous page. Must be set together
+        /// with <see cref="AfterTimestampUtc"/>.
+        /// </summary>
+        public long? AfterId { get; set; }
+
+        /// <summary><c>true</c> when both keyset cursor fields are set.</summary>
+        public bool IsKeyset => AfterTimestampUtc.HasValue && AfterId.HasValue;
+
         /// <summary>Number of rows to skip for the current page.</summary>
         public int Skip => (int)Math.Min(int.MaxValue, ((long)_page - 1) * _pageSize);
+
+        /// <summary>
+        /// Throws <see cref="ArgumentException"/> when only one of <see cref="AfterTimestampUtc"/> and
+        /// <see cref="AfterId"/> is set.
+        /// </summary>
+        public void ValidateCursor()
+        {
+            if (AfterTimestampUtc.HasValue != AfterId.HasValue)
+                throw new ArgumentException("AfterTimestampUtc and AfterId must be provided together.");
+        }
+
+        /// <summary>
+        /// Returns <c>true</c> when the entry sorts strictly after the keyset cursor in <c>TimestampUtc DESC, Id DESC</c>
+        /// order (that is, it belongs to a following page). Always <c>true</c> when no cursor is set.
+        /// </summary>
+        public bool IsAfterCursor(AuditEntry entry)
+        {
+            if (entry == null) return false;
+            if (!IsKeyset) return true;
+            var after = NormalizeUtc(AfterTimestampUtc!.Value);
+            var timestamp = NormalizeUtc(entry.TimestampUtc);
+            return timestamp < after || (timestamp == after && entry.Id < AfterId!.Value);
+        }
+
+        private static DateTime NormalizeUtc(DateTime value)
+        {
+            return value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : DateTime.SpecifyKind(value, DateTimeKind.Utc);
+        }
 
         /// <summary>Returns <c>true</c> when the entry satisfies every non-null criterion.</summary>
         public bool Matches(AuditEntry entry)
@@ -80,6 +125,18 @@ namespace AuditFlow
     /// <typeparam name="T">Item type.</typeparam>
     public sealed class PagedAuditResult<T>
     {
+        private readonly bool? _hasMore;
+
+        /// <summary>
+        /// Creates a keyset page whose continuation is known explicitly instead of being derived from
+        /// <see cref="TotalCount"/> (keyset queries do not compute a total count).
+        /// </summary>
+        public PagedAuditResult(IReadOnlyList<T> items, int totalCount, int page, int pageSize, bool hasMore)
+            : this(items, totalCount, page, pageSize)
+        {
+            _hasMore = hasMore;
+        }
+
         /// <summary>Creates a page.</summary>
         public PagedAuditResult(IReadOnlyList<T> items, int totalCount, int page, int pageSize)
         {
@@ -104,7 +161,10 @@ namespace AuditFlow
         /// <summary>Total number of pages.</summary>
         public int TotalPages => (int)((TotalCount + (long)PageSize - 1) / PageSize);
 
-        /// <summary><c>true</c> when further pages exist after this one.</summary>
-        public bool HasMore => Page < TotalPages;
+        /// <summary>
+        /// <c>true</c> when further pages exist after this one. For keyset pages this is determined by fetching one
+        /// extra row; otherwise it is derived from <see cref="TotalCount"/>.
+        /// </summary>
+        public bool HasMore => _hasMore ?? Page < TotalPages;
     }
 }

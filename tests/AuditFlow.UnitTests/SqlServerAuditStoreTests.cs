@@ -122,7 +122,7 @@ namespace AuditFlow.UnitTests
             var entries = new[] { NewEntry("1"), NewEntry("2") };
             store.SaveBatch(conn, tx, entries);
 
-            Assert.Equal(6, db.Commands.Count); // 2 headers + 2 x 2 detail rows
+            Assert.Equal(2, db.Commands.Count); // 1 set-based header MERGE + 1 multi-row detail insert
             Assert.All(db.Commands, c => Assert.Same(tx, c.Transaction));
             Assert.All(db.Commands, c => Assert.Same(conn, c.Connection));
             Assert.Empty(db.CreatedConnections);
@@ -132,7 +132,9 @@ namespace AuditFlow.UnitTests
             Assert.False(tx.RolledBack);
             Assert.False(tx.IsDisposed);
             Assert.All(entries, e => Assert.True(e.Id >= 1000));
-            Assert.Equal(entries[0].Id, db.Commands.Where(c => c.Kind == "nonquery").Select(c => (long)c.Parameters["AuditLogId"]!).First());
+            var detail = db.Commands.Single(c => c.Kind == "nonquery");
+            Assert.Equal(entries[0].Id, (long)detail.Parameters["AuditLogId0"]!);
+            Assert.Equal(entries[1].Id, (long)detail.Parameters["AuditLogId3"]!);
         }
 
         [Fact]

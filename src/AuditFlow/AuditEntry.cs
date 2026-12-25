@@ -102,6 +102,24 @@ namespace AuditFlow
         /// <summary>UTC timestamp of the change.</summary>
         public DateTime TimestampUtc { get; set; } = DateTime.UtcNow;
 
+        /// <summary>
+        /// Tamper-evidence: <see cref="EntryHash"/> of the previous entry in the same integrity chain, or <c>null</c>
+        /// for the first entry of a chain and for entries that are not chained.
+        /// </summary>
+        public string? PrevHash { get; set; }
+
+        /// <summary>
+        /// Tamper-evidence: hash (or keyed signature) of this entry computed over its canonical form, which includes
+        /// <see cref="PrevHash"/>. <c>null</c> for entries that are not chained.
+        /// </summary>
+        public string? EntryHash { get; set; }
+
+        /// <summary>
+        /// Tamper-evidence: identifier of the algorithm that produced <see cref="EntryHash"/>
+        /// (for example <c>"SHA256"</c> or <c>"HMACSHA256"</c>). <c>null</c> for entries that are not chained.
+        /// </summary>
+        public string? HashAlgorithm { get; set; }
+
         /// <summary>Field-level changes. Never <c>null</c>.</summary>
         public IList<FieldChange> Changes
         {

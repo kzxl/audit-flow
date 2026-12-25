@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net9.0</TargetFrameworks>
+    <RootNamespace>AuditFlow.Extensions.DependencyInjection</RootNamespace>
+    <AssemblyName>AuditFlow.Extensions.DependencyInjection</AssemblyName>
+    <PackageId>AuditFlow.Extensions.DependencyInjection</PackageId>
+    <Description>Microsoft.Extensions.DependencyInjection registration for AuditFlow: fluent AddAuditFlow builder, store decoration (integrity chain, write-behind buffer) and a hosted service that drains the buffer on shutdown.</Description>
+    <PackageTags>audit;audit-trail;audit-log;dependency-injection;hosting</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AuditFlow\AuditFlow.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AuditFlow.UnitTests" />
+  </ItemGroup>
+
+</Project>

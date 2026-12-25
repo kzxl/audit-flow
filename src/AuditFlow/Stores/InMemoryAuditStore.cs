@@ -11,7 +11,7 @@ namespace AuditFlow
     /// Thread-safe in-memory store for tests, prototyping and short-lived processes. Transactional overloads
     /// ignore the supplied connection and transaction (they are never touched or disposed).
     /// </summary>
-    public sealed class InMemoryAuditStore : ITransactionalAuditStore
+    public sealed class InMemoryAuditStore : ITransactionalAuditStore, IAuditRetentionStore
     {
         private readonly object _sync = new object();
         private readonly List<AuditEntry> _entries = new List<AuditEntry>();
@@ -143,7 +143,22 @@ namespace AuditFlow
         public Task<PagedAuditResult<AuditEntry>> QueryAsync(AuditQueryFilter filter, CancellationToken cancellationToken = default)
         {
             if (filter == null) throw new ArgumentNullException(nameof(filter));
+            filter.ValidateCursor();
             cancellationToken.ThrowIfCancellationRequested();
+
+            if (filter.IsKeyset)
+            {
+                AuditEntry[] window;
+                lock (_sync)
+                {
+                    window = NewestFirst(_entries.Where(e => filter.Matches(e) && filter.IsAfterCursor(e)))
+                        .Take(filter.PageSize + 1)
+                        .ToArray();
+                }
+                bool hasMore = window.Length > filter.PageSize;
+                var items = hasMore ? window.Take(filter.PageSize).ToArray() : window;
+                return Task.FromResult(new PagedAuditResult<AuditEntry>(items, items.Length, filter.Page, filter.PageSize, hasMore));
+            }
 
             AuditEntry[] matches;
             lock (_sync)
@@ -153,6 +168,39 @@ namespace AuditFlow
 
             var page = matches.Skip(filter.Skip).Take(filter.PageSize).ToArray();
             return Task.FromResult(new PagedAuditResult<AuditEntry>(page, matches.Length, filter.Page, filter.PageSize));
+        }
+
+        /// <inheritdoc />
+        public Task<int> PruneOlderThanAsync(DateTime cutoffUtc, int batchSize, CancellationToken cancellationToken = default)
+        {
+            if (batchSize < 1) throw new ArgumentOutOfRangeException(nameof(batchSize), "Batch size must be at least 1.");
+            var cutoff = cutoffUtc.Kind == DateTimeKind.Local ? cutoffUtc.ToUniversalTime() : cutoffUtc;
+
+            int total = 0;
+            while (true)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                int removed;
+                lock (_sync)
+                {
+                    removed = 0;
+                    for (int i = 0; i < _entries.Count && removed < batchSize;)
+                    {
+                        if (_entries[i].TimestampUtc < cutoff)
+                        {
+                            _entries.RemoveAt(i);
+                            removed++;
+                        }
+                        else
+                        {
+                            i++;
+                        }
+                    }
+                }
+                total += removed;
+                if (removed < batchSize) break;
+            }
+            return Task.FromResult(total);
         }
 
         private void Append(AuditEntry entry)

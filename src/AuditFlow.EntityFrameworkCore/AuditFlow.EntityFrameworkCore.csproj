@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net9.0</TargetFrameworks>
+    <RootNamespace>AuditFlow.EntityFrameworkCore</RootNamespace>
+    <AssemblyName>AuditFlow.EntityFrameworkCore</AssemblyName>
+    <PackageId>AuditFlow.EntityFrameworkCore</PackageId>
+    <Description>Entity Framework Core integration for AuditFlow. A SaveChanges interceptor with two-phase capture (pre-save values, post-save generated keys) that writes audit entries through the ambient transaction.</Description>
+    <PackageTags>audit;audit-trail;audit-log;entity-framework-core;efcore;interceptor;change-tracking</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AuditFlow\AuditFlow.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AuditFlow.UnitTests" />
+  </ItemGroup>
+
+</Project>
