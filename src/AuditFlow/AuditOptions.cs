@@ -80,6 +80,14 @@ namespace AuditFlow
         /// <summary>Base name of the audit detail table. Default: <c>"AuditLogDetail"</c>.</summary>
         public string AuditDetailTableName { get; set; } = "AuditLogDetail";
 
+        /// <summary>
+        /// Whether persistent stores read and write the tamper-evidence columns (<see cref="AuditEntry.PrevHash"/>,
+        /// <see cref="AuditEntry.EntryHash"/>, <see cref="AuditEntry.HashAlgorithm"/>). The columns are added
+        /// idempotently by <see cref="IAuditStore.EnsureCreated"/> when enabled. Default: <c>false</c>, so existing
+        /// schemas keep working unchanged.
+        /// </summary>
+        public bool EnableIntegrityColumns { get; set; }
+
         /// <summary>Mask recorded for <see cref="AuditMaskAttribute"/> properties without an explicit mask. Default: <c>"***"</c>.</summary>
         public string DefaultMaskValue
         {

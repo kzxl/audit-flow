@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Threading;
@@ -63,5 +64,22 @@ namespace AuditFlow
 
         /// <summary>Persists entries using the caller's connection and optional transaction.</summary>
         Task SaveBatchAsync(IDbConnection connection, IDbTransaction? transaction, IEnumerable<AuditEntry> entries, CancellationToken cancellationToken = default);
+    }
+
+    /// <summary>
+    /// Optional capability of an <see cref="IAuditStore"/> that can delete entries older than a retention cutoff.
+    /// </summary>
+    public interface IAuditRetentionStore
+    {
+        /// <summary>
+        /// Deletes every entry whose <see cref="AuditEntry.TimestampUtc"/> is strictly earlier than
+        /// <paramref name="cutoffUtc"/>, in chunks of at most <paramref name="batchSize"/> entries so that locks and
+        /// log growth stay bounded. Field-level detail rows are deleted before their header rows.
+        /// </summary>
+        /// <param name="cutoffUtc">Exclusive UTC cutoff.</param>
+        /// <param name="batchSize">Maximum number of entries deleted per chunk (minimum 1).</param>
+        /// <param name="cancellationToken">Cancellation token; chunks already deleted stay deleted.</param>
+        /// <returns>The total number of entries deleted.</returns>
+        Task<int> PruneOlderThanAsync(DateTime cutoffUtc, int batchSize, CancellationToken cancellationToken = default);
     }
 }

@@ -75,7 +75,12 @@ namespace AuditFlow
     /// Failed batches are retained and retried, so entries are not lost while the process is alive.
     /// </summary>
     public sealed class BufferedAuditStore : IAuditStore, IDisposable
+#if NET8_0_OR_GREATER || NETSTANDARD2_1_OR_GREATER
+        , IAsyncDisposable
+#endif
     {
+        private const string DiagnosticsName = nameof(BufferedAuditStore);
+
         private readonly IAuditStore _inner;
         private readonly BufferedAuditStoreOptions _options;
         private readonly ConcurrentQueue<AuditEntry> _queue = new ConcurrentQueue<AuditEntry>();
@@ -257,6 +262,14 @@ namespace AuditFlow
             return StopAndDrainAsync();
         }
 
+#if NET8_0_OR_GREATER || NETSTANDARD2_1_OR_GREATER
+        /// <summary>
+        /// Explicit <c>IAsyncDisposable</c> implementation (enables <c>await using</c>). Delegates to the public
+        /// <see cref="DisposeAsync"/> method, whose <see cref="Task"/> return type is unchanged for compatibility.
+        /// </summary>
+        ValueTask IAsyncDisposable.DisposeAsync() => new ValueTask(DisposeAsync());
+#endif
+
         private async Task StopAndDrainAsync()
         {
             Task? waitWriters = null;
@@ -368,6 +381,7 @@ namespace AuditFlow
             {
                 case BufferedAuditOverflowMode.DropNewest:
                     Interlocked.Increment(ref _dropped);
+                    AuditDiagnostics.RecordEntriesDropped(DiagnosticsName, 1);
                     return false;
                 case BufferedAuditOverflowMode.Throw:
                     throw new InvalidOperationException(
@@ -430,9 +444,15 @@ namespace AuditFlow
                         _retryBatch = batch;
                     }
 
+                    var started = AuditDiagnostics.GetTimestamp();
                     try
                     {
-                        await _inner.SaveBatchAsync(batch, cancellationToken).ConfigureAwait(false);
+                        using (AuditDiagnostics.StartActivity("Flush", DiagnosticsName))
+                        {
+                            await _inner.SaveBatchAsync(batch, cancellationToken).ConfigureAwait(false);
+                        }
+                        AuditDiagnostics.RecordBatchDuration(DiagnosticsName, AuditDiagnostics.GetElapsed(started));
+                        AuditDiagnostics.RecordEntriesSaved(DiagnosticsName, batch.Count);
                     }
                     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                     {
@@ -440,6 +460,7 @@ namespace AuditFlow
                     }
                     catch (Exception ex)
                     {
+                        AuditDiagnostics.RecordFlushError(DiagnosticsName);
                         _options.OnFlushError?.Invoke(ex, batch.AsReadOnly());
                         if (throwOnError) throw;
                         return false;

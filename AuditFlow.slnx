@@ -6,6 +6,8 @@
   <Folder Name="/src/">
     <Project Path="src/AuditFlow/AuditFlow.csproj" />
     <Project Path="src/AuditFlow.SqlServer/AuditFlow.SqlServer.csproj" />
+    <Project Path="src/AuditFlow.EntityFrameworkCore/AuditFlow.EntityFrameworkCore.csproj" />
+    <Project Path="src/AuditFlow.Extensions.DependencyInjection/AuditFlow.Extensions.DependencyInjection.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AuditFlow.UnitTests/AuditFlow.UnitTests.csproj" />

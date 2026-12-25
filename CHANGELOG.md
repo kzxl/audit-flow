@@ -3,6 +3,20 @@
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.1.0] - 2026-12-26
+
+### Added
+
+- Multi-target `AuditFlow` and `AuditFlow.SqlServer` to `netstandard2.0;net8.0;net9.0`.
+- Support for `DateOnly`, `TimeOnly`, `Half`, `Int128`, and `UInt128` in `AuditTypeMetadata.IsSimpleType`.
+- Explicit `ValueTask IAsyncDisposable.DisposeAsync()` on `BufferedAuditStore` (non-breaking alongside `public Task DisposeAsync()`).
+- `AuditDiagnostics` (`ActivitySource` and `Meter` named `"AuditFlow"` on `net8.0+`).
+- Tamper-evident hash chaining: `PrevHash`/`EntryHash`/`HashAlgorithm` on `AuditEntry`, `IAuditIntegritySigner`, `Sha256AuditIntegritySigner`, `HmacAuditIntegritySigner`, `AuditCanonicalizer`, `AuditChainVerifier`, `ChainedAuditStore`, and `SqlServerChainedAuditStore` (`sp_getapplock @LockOwner='Transaction'`).
+- Batched `MERGE ... OUTPUT src.BatchIndex, INSERTED.Id` header inserts and chunked detail inserts in `SqlServerAuditStore.SaveBatchAsync`.
+- `IAuditRetentionStore` (`PruneOlderThanAsync(DateTime cutoffUtc, int batchSize, CancellationToken)`) and keyset cursor paging (`AfterTimestampUtc`, `AfterId`) on `AuditQueryFilter`.
+- `AuditFlow.EntityFrameworkCore` (`net8.0;net9.0`): two-phase `AuditSaveChangesInterceptor` sharing the ambient transaction.
+- `AuditFlow.Extensions.DependencyInjection` (`net8.0;net9.0`): `AddAuditFlow()` fluent builder and hosted buffer drain service.
+
 ## [2.0.0] - 2026-12-25
 
 ### Breaking changes

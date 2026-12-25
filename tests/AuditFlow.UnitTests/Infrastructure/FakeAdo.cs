@@ -76,7 +76,36 @@ namespace AuditFlow.UnitTests.Infrastructure
             lock (_sync) return _nextIdentity++;
         }
 
-        internal DataTable Reader(FakeCommand command) => ReaderHandler?.Invoke(command) ?? new DataTable();
+        /// <summary>
+        /// When <c>true</c> (default), set-based header inserts (<c>MERGE ... OUTPUT src.BatchIndex, INSERTED.Id</c>)
+        /// are answered with one identity row per source row, before <see cref="ReaderHandler"/> is consulted.
+        /// </summary>
+        public bool SynthesizeIdentityMaps { get; set; } = true;
+
+        /// <summary>Optional transform of the synthesized identity map (for example to simulate a bad server answer).</summary>
+        public Func<DataTable, DataTable>? IdentityMapTransform { get; set; }
+
+        internal DataTable Reader(FakeCommand command)
+        {
+            if (SynthesizeIdentityMaps && command.CommandText.Contains("OUTPUT src.BatchIndex, INSERTED.Id INTO @Map"))
+            {
+                var map = new DataTable();
+                map.Columns.Add("BatchIndex", typeof(int));
+                map.Columns.Add("Id", typeof(long));
+                int rows = 0;
+                foreach (DbParameter p in command.Parameters)
+                {
+                    var name = p.ParameterName.TrimStart('@');
+                    if (name.StartsWith("TableName", StringComparison.Ordinal) && name.Length > "TableName".Length) rows++;
+                }
+                lock (_sync)
+                {
+                    for (int i = 0; i < rows; i++) map.Rows.Add(i, _nextIdentity++);
+                }
+                return IdentityMapTransform != null ? IdentityMapTransform(map) : map;
+            }
+            return ReaderHandler?.Invoke(command) ?? new DataTable();
+        }
     }
 
     public sealed class FakeConnection : DbConnection
