@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/AuditFlow/AuditFlow.csproj" />
+    <Project Path="src/AuditFlow.SqlServer/AuditFlow.SqlServer.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AuditFlow.UnitTests/AuditFlow.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/AuditFlow.Sample/AuditFlow.Sample.csproj" />
+  </Folder>
+</Solution>

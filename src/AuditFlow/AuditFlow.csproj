@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>AuditFlow</RootNamespace>
+    <AssemblyName>AuditFlow</AssemblyName>
+    <PackageId>AuditFlow</PackageId>
+    <Description>Dependency-free change tracking and audit logging for .NET. Compiled property accessors, typed fast equality, attribute-driven metadata (ignore, mask, table, column, key), actor/enricher pipeline, JSON Patch formatting, and in-memory, buffered, and composite audit stores.</Description>
+    <PackageTags>audit;audit-trail;audit-log;change-tracking;history;json-patch</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AuditFlow.UnitTests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net9.0</TargetFrameworks>
+    <RootNamespace>AuditFlow.SqlServer</RootNamespace>
+    <AssemblyName>AuditFlow.SqlServer</AssemblyName>
+    <PackageId>AuditFlow.SqlServer</PackageId>
+    <Description>SQL Server audit store for AuditFlow. Normalized, single-table JSON, or combined storage with SQL Server 2012 compatible DDL and transactional enlistment in caller-owned connections.</Description>
+    <PackageTags>audit;audit-trail;audit-log;sqlserver;dapper;change-tracking</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AuditFlow\AuditFlow.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AuditFlow.UnitTests" />
+  </ItemGroup>
+
+</Project>
